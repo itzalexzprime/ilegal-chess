@@ -115,6 +115,8 @@ export type Action =
   | { type: 'draft'; color: Color; keep: number | null; replace?: number }
   | { type: 'nomove' }
   | { type: 'resign'; color: Color }
+  /** The opponent stayed disconnected too long. */
+  | { type: 'claim'; color: Color }
   | { type: 'agreeDraw' };
 
 export type GameEvent =

@@ -409,6 +409,9 @@ export function apply(previous: GameState, action: Action): { state: GameState; 
     case 'resign':
       finish(state.pub, events, { winner: other(action.color), reason: 'resign' });
       break;
+    case 'claim':
+      finish(state.pub, events, { winner: action.color, reason: 'abandoned' });
+      break;
     case 'agreeDraw':
       finish(state.pub, events, { winner: null, reason: 'agreed' });
       break;

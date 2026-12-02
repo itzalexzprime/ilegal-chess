@@ -8,7 +8,7 @@ import { give, s } from './helpers';
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 /** Plays a whole game between two bots; throws if either ever tries something illegal. */
-function selfPlay(white: Level, black: Level, seed: number, maxPlies = 200, budget = 40) {
+function selfPlay(white: Level, black: Level, seed: number, maxPlies = 200) {
   const random = seeded(seed);
   let state: GameState = newGame();
   const used = new Set<string>();
@@ -20,7 +20,10 @@ function selfPlay(white: Level, black: Level, seed: number, maxPlies = 200, budg
     let action = automaticAction(state, ['w', 'b']);
     if (!action) {
       const color: Color = decider(state);
-      action = chooseAction(redact(state, color), color, color === 'w' ? white : black, { random, budget });
+      const level = color === 'w' ? white : black;
+      // Fixed depth and no clock, so the same seed plays the same game on any machine.
+      const depth = { easy: 1, medium: 2, hard: 3 }[level];
+      action = chooseAction(redact(state, color), color, level, { random, depth, budget: 1e9 });
       if (action.type === 'card') used.add(action.card);
       if (action.type === 'trap') used.add(action.secret!.card);
     }
@@ -61,11 +64,10 @@ describe('bots', () => {
     let easy = 0;
     for (let seed = 1; seed <= 4; seed++) {
       const hardIs: Color = seed % 2 ? 'w' : 'b';
-      const { state } = selfPlay(hardIs === 'w' ? 'hard' : 'easy', hardIs === 'b' ? 'hard' : 'easy', seed * 7919, 200, 150);
+      const { state } = selfPlay(hardIs === 'w' ? 'hard' : 'easy', hardIs === 'b' ? 'hard' : 'easy', seed * 7919);
       if (state.pub.result?.winner === hardIs) hard++;
       else if (state.pub.result?.winner) easy++;
     }
-    // Search depth depends on machine speed, so only ask for a clear edge.
     expect(hard).toBeGreaterThan(easy);
   });
 });

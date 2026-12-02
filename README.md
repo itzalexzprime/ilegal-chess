@@ -15,6 +15,7 @@ see [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 - At most one card a turn, before moving. You can't take a king on a turn you played a card.
 - Meteor marks its area and strikes after the opponent's next turn.
 - Cards never put a pawn on the first or last rank.
+- Banana Peel, Tripwire and Landmine can only be placed on ranks 3 to 6.
 - No possible move or card, both kings gone at once, agreement, or 75 turns each with nothing
   happening is a draw.
 

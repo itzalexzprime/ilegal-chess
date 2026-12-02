@@ -33,6 +33,8 @@ browser after each.
 - **No king capture on a turn you played a card.** The opponent always gets a turn to answer.
 - **Meteor is delayed:** it marks a 2x2 area and strikes after the opponent's next turn.
 - Cards never put a pawn on the first or last rank.
+- Square traps (Banana Peel, Tripwire, Landmine) can only be placed on ranks 3 to 6.
+- The opponent can see how many face-down cards you have, but not which or where.
 - Any arrival on a square (move, castle, teleport, shove) triggers an enemy trap there.
 - Frozen pieces do not attack. Shielded pieces cannot be captured (traps and meteors still destroy).
 - Kings cannot be frozen, shoved, mind-controlled or revived.

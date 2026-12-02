@@ -12,6 +12,8 @@
     "emulators": "firebase emulators:start --only database,auth --project demo-ilegal"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
     "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

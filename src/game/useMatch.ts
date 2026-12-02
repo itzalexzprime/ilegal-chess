@@ -64,7 +64,9 @@ export function useMatch(setup: LocalSetup, leave: () => void): Session {
   const hotseatViewer = decider(state);
   const viewer: Color = myColor ?? (state.pub.phase === 'over' ? (seenBy ?? 'w') : hotseatViewer);
 
-  const hasSecrets = state.pub.handCount.w + state.pub.handCount.b > 0 || state.pub.phase === 'draft';
+  const { handCount, armed, phase } = state.pub;
+  // A placed trap leaves the hand but is still a secret.
+  const hasSecrets = handCount.w + handCount.b + armed.w.length + armed.b.length > 0 || phase === 'draft';
   const needsCurtain =
     setup.mode === 'hotseat' && state.pub.phase !== 'over' && state.pub.phase !== 'respond' && seenBy !== viewer && hasSecrets;
 

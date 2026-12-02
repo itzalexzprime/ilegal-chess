@@ -174,6 +174,8 @@ export function GameScreen({ session }: { session: Session }) {
         <Player session={session} color={other(viewer)} />
         <div className="board-wrap">
           <Board
+            // A flip remounts the board, so pieces don't all slide across it.
+            key={viewer}
             board={pub.board}
             flipped={viewer === 'b'}
             movable={new Set(moves.map((m) => m.from))}

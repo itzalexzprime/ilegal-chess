@@ -53,8 +53,6 @@ export function Menu({
           <Board
             board={SHOWCASE}
             meteor={['f2', 'g2', 'f3', 'g3'].map(parseSquare)}
-            barricades={[parseSquare('c5')]}
-            traps={[{ square: parseSquare('d4'), card: 'landmine' }]}
           />
         </div>
       </div>
@@ -90,17 +88,23 @@ export function Menu({
 
         <section className="group">
           <h2>Play a person</h2>
-          <button className="big" disabled={!online} onClick={onFind}>Find a match</button>
-          <button className="big" disabled={!online} onClick={onInvite}>Invite a friend</button>
+          {online && (
+            <>
+              <button className="big" onClick={onFind}>Find a match</button>
+              <button className="big" onClick={onInvite}>Invite a friend</button>
+            </>
+          )}
           <button className="big" onClick={onHotseat}>Two players, one screen</button>
-          {!online && <p className="empty">Online play isn't set up on this copy yet. See FIREBASE_SETUP.md.</p>}
+          {!online && <p className="empty">Online play isn't set up on this copy yet.</p>}
         </section>
 
-        <button className="quiet" onClick={() => setShowCards(true)}>How to play and all {CARD_IDS.length} cards</button>
-        <p className="credit">
-          Chess pieces by <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces">Cburnett</a>,{' '}
-          <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
-        </p>
+        <div className="menu-foot">
+          <button className="quiet" onClick={() => setShowCards(true)}>How to play and all {CARD_IDS.length} cards</button>
+          <p className="credit">
+            Chess pieces by <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces">Cburnett</a>,{' '}
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
+          </p>
+        </div>
       </aside>
 
       {showCards && (

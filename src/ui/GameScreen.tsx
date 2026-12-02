@@ -12,6 +12,8 @@ interface Targeting {
   index: number;
   choice?: PieceType;
   picked: Square[];
+  /** Picked only to read it: the card can't be played right now. */
+  blocked?: boolean;
 }
 
 const sideName = (c: Color) => (c === 'w' ? 'White' : 'Black');
@@ -38,10 +40,12 @@ function Player({ session, color }: { session: Session; color: Color }) {
     <div className={`player${turn ? ' turn' : ''}`}>
       <span className={`dot ${color}`} aria-label={sideName(color)} />
       <span className="player-name">{session.names[color]}</span>
-      <span className="taken" aria-label="Pieces captured by this player">
-        {pub.captured[other(color)].map((type, i) => (
-          <img key={i} src={pieceImage(other(color), type)} alt={PIECE_NAMES[type]} />
-        ))}
+      <span className="taken-wrap">
+        <span className="taken" aria-label="Pieces captured by this player">
+          {[...pub.captured[other(color)]].sort().map((type, i) => (
+            <img key={i} src={pieceImage(other(color), type)} alt={PIECE_NAMES[type]} />
+          ))}
+        </span>
       </span>
       {color !== session.viewer && (
         <span className="backs" aria-label={`${pub.handCount[color]} cards in hand`}>
@@ -98,8 +102,9 @@ export function GameScreen({ session }: { session: Session }) {
   const myTurn = canAct && pub.phase === 'play';
   const moves = useMemo(() => (myTurn ? legalMoves(view) : []), [view.pub, own, myTurn]);
   const ctx = { pub, color: viewer, own, choice: targeting?.choice };
-  const options = targeting && CARDS[targeting.card].options ? CARDS[targeting.card].options!(ctx, targeting.picked) : [];
-  const targets = new Set(targeting ? options : moves.filter((m) => m.from === selected).map((m) => m.to));
+  const aiming = targeting !== null && !targeting.blocked;
+  const options = aiming && CARDS[targeting.card].options ? CARDS[targeting.card].options!(ctx, targeting.picked) : [];
+  const targets = new Set(aiming ? options : moves.filter((m) => m.from === selected).map((m) => m.to));
 
   const playCard = (card: CardId, picked: Square[], choice?: PieceType) => {
     session.submit(cardAction(view, card, picked, choice));
@@ -116,13 +121,14 @@ export function GameScreen({ session }: { session: Session }) {
   };
 
   const pick = (s: Square) => {
-    if (targeting) {
+    if (targeting && aiming) {
       if (!options.includes(s)) return;
       const picked = [...targeting.picked, s];
       if (picked.length === CARDS[targeting.card].prompts.length) playCard(targeting.card, picked, targeting.choice);
       else setTargeting({ ...targeting, picked });
       return;
     }
+    setTargeting(null);
     if (selected !== null && tryMove(selected, s)) return;
     setSelected(moves.some((m) => m.from === s) && selected !== s ? s : null);
   };
@@ -131,7 +137,8 @@ export function GameScreen({ session }: { session: Session }) {
     setSelected(null);
     if (targeting?.index === index) return setTargeting(null);
     const choices = CARDS[card].choices?.({ pub, color: viewer, own });
-    setTargeting({ card, index, picked: [], choice: choices?.[0] });
+    const blocked = !myTurn || pub.cardPlayed || !isPlayable(CARDS[card], { pub, color: viewer, own });
+    setTargeting({ card, index, picked: [], choice: choices?.[0], blocked });
   };
 
   // What the board should show.
@@ -149,7 +156,7 @@ export function GameScreen({ session }: { session: Session }) {
 
   const status = (() => {
     if (pub.phase === 'over') return resultText(session).title;
-    if (targeting) {
+    if (targeting && aiming) {
       const def = CARDS[targeting.card];
       return def.prompts[targeting.picked.length] ?? `Play ${def.name}?`;
     }
@@ -179,9 +186,9 @@ export function GameScreen({ session }: { session: Session }) {
             board={pub.board}
             flipped={viewer === 'b'}
             movable={new Set(moves.map((m) => m.from))}
-            selected={targeting ? (targeting.picked[0] ?? null) : selected}
+            selected={aiming ? (targeting.picked[0] ?? null) : selected}
             targets={targets}
-            targeting={targeting !== null}
+            targeting={aiming}
             lastMove={pub.lastMove}
             danger={danger}
             meteor={[...live.flatMap((e) => (e.kind === 'meteor' ? e.squares : [])), ...meteorPreview]}
@@ -308,8 +315,9 @@ export function GameScreen({ session }: { session: Session }) {
                 <CardView
                   key={`${card}${i}`}
                   card={card}
+                  compact
                   selected={targeting?.index === i}
-                  disabled={!myTurn || pub.cardPlayed || !isPlayable(CARDS[card], { pub, color: viewer, own })}
+                  unplayable={!myTurn || pub.cardPlayed || !isPlayable(CARDS[card], { pub, color: viewer, own })}
                   onClick={() => selectCard(card, i)}
                 />
               ))}
@@ -318,7 +326,8 @@ export function GameScreen({ session }: { session: Session }) {
           {targeting && (
             <div className="targeting-bar">
               <p>{CARDS[targeting.card].text}</p>
-              {choices && (
+              {targeting.blocked && <p className="empty">You can't play this right now.</p>}
+              {choices && aiming && (
                 <div className="row">
                   {choices.map((type) => (
                     <button
@@ -334,10 +343,10 @@ export function GameScreen({ session }: { session: Session }) {
                 </div>
               )}
               <div className="row">
-                {CARDS[targeting.card].prompts.length === 0 && (
+                {aiming && CARDS[targeting.card].prompts.length === 0 && (
                   <button className="primary" onClick={() => playCard(targeting.card, [])}>Play {CARDS[targeting.card].name}</button>
                 )}
-                <button onClick={() => setTargeting(null)}>Cancel</button>
+                <button onClick={() => setTargeting(null)}>{aiming ? 'Cancel' : 'Close'}</button>
               </div>
             </div>
           )}

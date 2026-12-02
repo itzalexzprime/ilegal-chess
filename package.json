@@ -8,8 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:rules": "firebase emulators:exec --only database,auth --project demo-ilegal \"vitest run -c vitest.rules.config.ts\"",
-    "emulators": "firebase emulators:start --only database,auth --project demo-ilegal"
+    "test:rules": "node scripts/emulators.mjs test",
+    "emulators": "node scripts/emulators.mjs",
+    "dev:emulator": "vite --mode emulator"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

@@ -1,0 +1,98 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "games": {
+      "$game": {
+        ".read": "auth != null && (data.child('players/w/uid').val() === auth.uid || data.child('players/b/uid').val() === auth.uid || !data.child('players/w').exists() || !data.child('players/b').exists())",
+
+        "players": {
+          "$color": {
+            ".write": "auth != null && ($color === 'w' || $color === 'b') && !data.exists() && newData.child('uid').val() === auth.uid && root.child('games/' + $game + '/players/' + ($color === 'w' ? 'b' : 'w') + '/uid').val() !== auth.uid",
+            ".validate": "newData.hasChildren(['uid', 'name'])",
+            "uid": { ".validate": "newData.val() === auth.uid" },
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "$other": { ".validate": false }
+          }
+        },
+
+        "setup": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (root.child('games/' + $game + '/players/w/uid').val() === auth.uid || root.child('games/' + $game + '/players/b/uid').val() === auth.uid)",
+            "commit": {
+              ".validate": "!data.exists() && newData.isString() && newData.val().length === 64"
+            },
+            "nonce": {
+              ".validate": "!data.exists() && newData.isString() && newData.val().length === 32 && root.child('games/' + $game + '/setup/' + (root.child('games/' + $game + '/players/w/uid').val() === auth.uid ? root.child('games/' + $game + '/players/b/uid').val() : root.child('games/' + $game + '/players/w/uid').val()) + '/commit').exists()"
+            },
+            "$other": { ".validate": false }
+          }
+        },
+
+        "count": {
+          ".write": "auth != null && (root.child('games/' + $game + '/players/w/uid').val() === auth.uid || root.child('games/' + $game + '/players/b/uid').val() === auth.uid)",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1) && newData.parent().child('log/e' + (newData.val() - 1)).exists() && !root.child('games/' + $game + '/log/e' + (newData.val() - 1)).exists()"
+        },
+
+        "log": {
+          "$entry": {
+            ".write": "auth != null && !data.exists() && newData.exists() && (root.child('games/' + $game + '/players/w/uid').val() === auth.uid || root.child('games/' + $game + '/players/b/uid').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['by', 'm']) && $entry === 'e' + (newData.parent().parent().child('count').val() - 1) && newData.parent().parent().child('count').val() === (root.child('games/' + $game + '/count').exists() ? root.child('games/' + $game + '/count').val() + 1 : 1)",
+            "by": { ".validate": "newData.val() === auth.uid" },
+            "m": { ".validate": "newData.isString() && newData.val().length < 2000" },
+            "claim": {
+              ".validate": "newData.val() === true && root.child('games/' + $game + '/presence/' + (root.child('games/' + $game + '/players/w/uid').val() === auth.uid ? root.child('games/' + $game + '/players/b/uid').val() : root.child('games/' + $game + '/players/w/uid').val())).isNumber() && root.child('games/' + $game + '/presence/' + (root.child('games/' + $game + '/players/w/uid').val() === auth.uid ? root.child('games/' + $game + '/players/b/uid').val() : root.child('games/' + $game + '/players/w/uid').val())).val() < now - 60000"
+            },
+            "$other": { ".validate": false }
+          }
+        },
+
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (root.child('games/' + $game + '/players/w/uid').val() === auth.uid || root.child('games/' + $game + '/players/b/uid').val() === auth.uid)",
+            ".validate": "newData.val() === true || (newData.isNumber() && newData.val() <= now)"
+          }
+        },
+
+        "reveal": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && (root.child('games/' + $game + '/players/w/uid').val() === auth.uid || root.child('games/' + $game + '/players/b/uid').val() === auth.uid)",
+            ".validate": "newData.isString() && newData.val().length < 20000"
+          }
+        },
+
+        "rematch": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (root.child('games/' + $game + '/players/w/uid').val() === auth.uid || root.child('games/' + $game + '/players/b/uid').val() === auth.uid)",
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          }
+        },
+
+        "$other": { ".validate": false }
+      }
+    },
+
+    "private": {
+      "$game": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().length < 20000"
+        }
+      }
+    },
+
+    "queue": {
+      "slot": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!newData.exists() || (newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid || data.child('at').val() < now - 45000)))",
+        ".validate": "newData.hasChildren(['uid', 'game', 'at'])",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "game": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now + 5000" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
